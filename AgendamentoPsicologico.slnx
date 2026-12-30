@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="AgendamentoPsicologico.Agendamentos.Application/AgendamentoPsicologico.Agendamentos.Application.csproj" />
+  <Project Path="AgendamentoPsicologico.Agendamentos.Domain/AgendamentoPsicologico.Agendamentos.Domain.csproj" />
+  <Project Path="AgendamentoPsicologico.Agendamentos.Infrastructure/AgendamentoPsicologico.Agendamentos.Infrastructure.csproj" />
+  <Project Path="AgendamentoPsicologico.Api/AgendamentoPsicologico.Api.csproj" />
+  <Project Path="AgendamentoPsicologico.Pagamentos.Application/AgendamentoPsicologico.Pagamentos.Application.csproj" />
+  <Project Path="AgendamentoPsicologico.Pagamentos.Infrastructure/AgendamentoPsicologico.Pagamentos.Infrastructure.csproj" />
+  <Project Path="AgendamentoPsicologico.Tests/AgendamentoPsicologico.Tests.csproj" />
+</Solution>

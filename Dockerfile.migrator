@@ -1,0 +1,52 @@
+# syntax=docker/dockerfile:1
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
+WORKDIR /src
+
+# Necessário para criar o bundle EF Core no Alpine
+RUN apk add --no-cache icu-libs tzdata && \
+    dotnet tool install --global dotnet-ef --version 10.*
+
+ENV PATH="$PATH:/root/.dotnet/tools" \
+    DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
+
+COPY AgendamentoPsicologico.Agendamentos.Domain/AgendamentoPsicologico.Agendamentos.Domain.csproj AgendamentoPsicologico.Agendamentos.Domain/
+COPY AgendamentoPsicologico.Agendamentos.Application/AgendamentoPsicologico.Agendamentos.Application.csproj AgendamentoPsicologico.Agendamentos.Application/
+COPY AgendamentoPsicologico.Agendamentos.Infrastructure/AgendamentoPsicologico.Agendamentos.Infrastructure.csproj AgendamentoPsicologico.Agendamentos.Infrastructure/
+COPY AgendamentoPsicologico.Pagamentos.Application/AgendamentoPsicologico.Pagamentos.Application.csproj AgendamentoPsicologico.Pagamentos.Application/
+COPY AgendamentoPsicologico.Pagamentos.Infrastructure/AgendamentoPsicologico.Pagamentos.Infrastructure.csproj AgendamentoPsicologico.Pagamentos.Infrastructure/
+COPY AgendamentoPsicologico.Api/AgendamentoPsicologico.Api.csproj AgendamentoPsicologico.Api/
+
+RUN dotnet restore AgendamentoPsicologico.Api/AgendamentoPsicologico.Api.csproj
+
+COPY AgendamentoPsicologico.Agendamentos.Domain/ AgendamentoPsicologico.Agendamentos.Domain/
+COPY AgendamentoPsicologico.Agendamentos.Application/ AgendamentoPsicologico.Agendamentos.Application/
+COPY AgendamentoPsicologico.Agendamentos.Infrastructure/ AgendamentoPsicologico.Agendamentos.Infrastructure/
+COPY AgendamentoPsicologico.Pagamentos.Application/ AgendamentoPsicologico.Pagamentos.Application/
+COPY AgendamentoPsicologico.Pagamentos.Infrastructure/ AgendamentoPsicologico.Pagamentos.Infrastructure/
+COPY AgendamentoPsicologico.Api/ AgendamentoPsicologico.Api/
+
+RUN dotnet ef migrations bundle \
+    --project AgendamentoPsicologico.Agendamentos.Infrastructure \
+    --startup-project AgendamentoPsicologico.Api \
+    --configuration Release \
+    --force \
+    --output /app/efbundle
+
+# Compartilha exatamente a mesma imagem base da API
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS runtime
+WORKDIR /app
+
+RUN apk add --no-cache icu-libs tzdata
+
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false \
+    DOTNET_EnableDiagnostics=0 \
+    DOTNET_BUNDLE_EXTRACT_BASE_DIR=/tmp/efbundle
+
+COPY --from=build /app/efbundle ./efbundle
+RUN chmod 555 /app/efbundle
+
+USER $APP_UID
+
+# Usa ConnectionStrings__DefaultConnection via ApplicationDbContextFactory ou --connection
+ENTRYPOINT ["/app/efbundle"]

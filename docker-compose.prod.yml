@@ -1,0 +1,191 @@
+# Stack de produção (VPS Linux).
+# Suba via ./deploy/deploy.sh (escolhendo perfil 'cloudflare' ou 'caddy').
+# Nenhum serviço interno (db, api, web) expõe portas no host.
+
+services:
+  db:
+    image: postgres:15.10-alpine
+    container_name: agendamentopsi_db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Defina POSTGRES_USER no .env.prod}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env.prod}
+      POSTGRES_DB: ${POSTGRES_DB:?Defina POSTGRES_DB no .env.prod}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - app_net
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  # Executado sob demanda antes de subir a nova versão da API:
+  # docker compose -f docker-compose.prod.yml --env-file deploy/.env.prod run --rm migrator
+  migrator:
+    image: ${IMAGE_REGISTRY:-ghcr.io/seu-usuario}/agendamento-psicologico-migrator:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile.migrator
+    profiles:
+      - tools
+    environment:
+      ConnectionStrings__DefaultConnection: Host=db;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      DOTNET_BUNDLE_EXTRACT_BASE_DIR: /tmp/efbundle
+    networks:
+      - app_net
+    depends_on:
+      db:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,exec,nosuid,nodev,size=128m
+    mem_limit: 256m
+
+  api:
+    image: ${IMAGE_REGISTRY:-ghcr.io/seu-usuario}/agendamento-psicologico-api:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: agendamentopsi_api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: Host=db;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      AllowedHosts: ${API_DOMAIN:?Defina API_DOMAIN};api;localhost;127.0.0.1
+      ReverseProxy__KnownNetworks__0: ${PROXY_TRUSTED_CIDR:-172.16.0.0/12}
+      Frontend__Url: https://${WEB_DOMAIN:?Defina WEB_DOMAIN}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?Defina GOOGLE_CLIENT_ID}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Defina ADMIN_EMAIL}
+      Agenda__PsicologoEmail: ${AGENDA_PSICOLOGO_EMAIL:?Defina AGENDA_PSICOLOGO_EMAIL}
+      Criptografia__ChaveAtual: ${CRIPTOGRAFIA_CHAVE_ATUAL:-k1}
+      Criptografia__Chaves__k1: ${CRIPTOGRAFIA_CHAVE_K1:?Defina CRIPTOGRAFIA_CHAVE_K1}
+      GoogleCalendar__ServiceAccountJson: ${GOOGLE_CALENDAR_SERVICE_ACCOUNT_JSON:?Defina GOOGLE_CALENDAR_SERVICE_ACCOUNT_JSON}
+      MercadoPago__AccessToken: ${MERCADOPAGO_ACCESS_TOKEN:?Defina MERCADOPAGO_ACCESS_TOKEN}
+      MercadoPago__WebhookSecret: ${MERCADOPAGO_WEBHOOK_SECRET:?Defina MERCADOPAGO_WEBHOOK_SECRET}
+      MercadoPago__WebhookToleranciaMinutos: ${MERCADOPAGO_WEBHOOK_TOLERANCIA_MINUTOS:-0}
+      Smtp__Host: ${SMTP_HOST:-smtp.gmail.com}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__Username: ${SMTP_USERNAME:-}
+      Smtp__Email: ${SMTP_EMAIL:?Defina SMTP_EMAIL}
+      Smtp__Password: ${SMTP_PASSWORD:?Defina SMTP_PASSWORD}
+      Smtp__FromName: ${SMTP_FROM_NAME:-Consultório de Psicologia}
+      Smtp__ReplyTo: ${SMTP_REPLY_TO:-}
+      Email__LogoClaroUrl: ${EMAIL_LOGO_CLARO_URL:-}
+      Email__LogoEscuroUrl: ${EMAIL_LOGO_ESCURO_URL:-}
+    networks:
+      - app_net
+    depends_on:
+      db:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 512m
+    restart: unless-stopped
+
+  web:
+    image: ${IMAGE_REGISTRY:-ghcr.io/seu-usuario}/agendamento-psicologico-web:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        NEXT_PUBLIC_API_URL: https://${API_DOMAIN}
+        NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY: ${NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY:-}
+        NEXT_PUBLIC_PERFIL_FOTO_URL: ${NEXT_PUBLIC_PERFIL_FOTO_URL:-}
+    container_name: agendamentopsi_web
+    environment:
+      NODE_ENV: production
+      NEXTAUTH_URL: https://${WEB_DOMAIN}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?Defina NEXTAUTH_SECRET}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?Defina GOOGLE_CLIENT_SECRET}
+      NEXT_PUBLIC_API_URL: https://${API_DOMAIN}
+      NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY: ${NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY:-}
+      NEXT_PUBLIC_PERFIL_FOTO_URL: ${NEXT_PUBLIC_PERFIL_FOTO_URL:-}
+      API_INTERNAL_URL: http://api:8080
+    networks:
+      - app_net
+    depends_on:
+      api:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    restart: unless-stopped
+
+  # Opção A (sem nenhuma porta aberta na VPS): Cloudflare Tunnel
+  cloudflared:
+    image: cloudflare/cloudflared:2025.2.0
+    container_name: agendamentopsi_cloudflared
+    profiles:
+      - cloudflare
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    networks:
+      - app_net
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    mem_limit: 128m
+    restart: unless-stopped
+
+  # Opção B (VPS com portas 80/443 abertas): Caddy com HTTPS automático (Let's Encrypt)
+  caddy:
+    image: caddy:2.9.1-alpine
+    container_name: agendamentopsi_caddy
+    profiles:
+      - caddy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      WEB_DOMAIN: ${WEB_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - app_net
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    restart: unless-stopped
+
+networks:
+  app_net:
+    driver: bridge
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

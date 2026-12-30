@@ -1,0 +1,48 @@
+# syntax=docker/dockerfile:1
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
+WORKDIR /src
+
+# Copia apenas os manifestos primeiro para aproveitar cache de camadas
+COPY AgendamentoPsicologico.Agendamentos.Domain/AgendamentoPsicologico.Agendamentos.Domain.csproj AgendamentoPsicologico.Agendamentos.Domain/
+COPY AgendamentoPsicologico.Agendamentos.Application/AgendamentoPsicologico.Agendamentos.Application.csproj AgendamentoPsicologico.Agendamentos.Application/
+COPY AgendamentoPsicologico.Agendamentos.Infrastructure/AgendamentoPsicologico.Agendamentos.Infrastructure.csproj AgendamentoPsicologico.Agendamentos.Infrastructure/
+COPY AgendamentoPsicologico.Pagamentos.Application/AgendamentoPsicologico.Pagamentos.Application.csproj AgendamentoPsicologico.Pagamentos.Application/
+COPY AgendamentoPsicologico.Pagamentos.Infrastructure/AgendamentoPsicologico.Pagamentos.Infrastructure.csproj AgendamentoPsicologico.Pagamentos.Infrastructure/
+COPY AgendamentoPsicologico.Api/AgendamentoPsicologico.Api.csproj AgendamentoPsicologico.Api/
+
+RUN dotnet restore AgendamentoPsicologico.Api/AgendamentoPsicologico.Api.csproj
+
+COPY AgendamentoPsicologico.Agendamentos.Domain/ AgendamentoPsicologico.Agendamentos.Domain/
+COPY AgendamentoPsicologico.Agendamentos.Application/ AgendamentoPsicologico.Agendamentos.Application/
+COPY AgendamentoPsicologico.Agendamentos.Infrastructure/ AgendamentoPsicologico.Agendamentos.Infrastructure/
+COPY AgendamentoPsicologico.Pagamentos.Application/ AgendamentoPsicologico.Pagamentos.Application/
+COPY AgendamentoPsicologico.Pagamentos.Infrastructure/ AgendamentoPsicologico.Pagamentos.Infrastructure/
+COPY AgendamentoPsicologico.Api/ AgendamentoPsicologico.Api/
+
+RUN dotnet publish AgendamentoPsicologico.Api/AgendamentoPsicologico.Api.csproj \
+    -c Release \
+    -o /app/publish \
+    --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS runtime
+WORKDIR /app
+
+# icu-libs + icu-data-full (cultura pt-BR) e tzdata (fuso America/Sao_Paulo)
+RUN apk add --no-cache icu-libs icu-data-full tzdata
+
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false \
+    DOTNET_EnableDiagnostics=0 \
+    ASPNETCORE_URLS=http://+:8080 \
+    ASPNETCORE_ENVIRONMENT=Production \
+    TZ=America/Sao_Paulo
+
+COPY --from=build /app/publish ./
+
+USER $APP_UID
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD wget -qO- http://127.0.0.1:8080/health >/dev/null 2>&1 || exit 1
+
+ENTRYPOINT ["dotnet", "AgendamentoPsicologico.Api.dll"]

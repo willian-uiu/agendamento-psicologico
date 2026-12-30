@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Superfícies — Slate neutro & Branco */
+  --canvas: #f8fafc;
+  --surface: #ffffff;
+  --surface-subtle: #f1f5f9;
+  --surface-hover: #e2e8f0;
+
+  /* Bordas */
+  --line: #cbd5e1;
+  --line-strong: #94a3b8;
+
+  /* Tipografia — Contraste WCAG 2.2 AA (>= 6.8:1 em todas as superfícies) */
+  --ink: #0f172a;
+  --ink-secondary: #334155;
+  --ink-muted: #475569;
+
+  /* Marca — Azul petróleo sóbrio (personalizável por consultório) */
+  --brand: #1e3a5f;
+  --brand-hover: #162d4a;
+  --brand-fg: #ffffff;
+  --brand-soft: #e6eef6;
+
+  /* Sálvia — Confirmações, pacotes e financeiro (contraste >= 7.9:1) */
+  --sage: #1f5c45;
+  --sage-hover: #174735;
+  --sage-fg: #ffffff;
+  --sage-soft: #e8f4ee;
+  --sage-border: #b3d8c6;
+  --sage-text: #174735;
+
+  /* Alerta — Âmbar */
+  --amber-soft: #fef6e4;
+  --amber-border: #e7c67c;
+  --amber-text: #7c4706;
+  --amber-solid: #925408;
+
+  /* Erro / Destrutivo */
+  --danger: #b4232c;
+  --danger-hover: #911c23;
+  --danger-fg: #ffffff;
+  --danger-soft: #fdecec;
+  --danger-border: #f0b9bd;
+  --danger-text: #8c1a22;
+
+  /* Anel de foco */
+  --focus-ring: #255c99;
+}
+
+.dark {
+  /* Superfícies — Slate profundo */
+  --canvas: #0f172a;
+  --surface: #162033;
+  --surface-subtle: #1e293b;
+  --surface-hover: #283548;
+
+  /* Bordas */
+  --line: #2e3c51;
+  --line-strong: #475569;
+
+  /* Tipografia — Contraste WCAG 2.2 AA (>= 5.7:1 em todas as superfícies) */
+  --ink: #f1f5f9;
+  --ink-secondary: #cbd5e1;
+  --ink-muted: #94a3b8;
+
+  /* Marca — Azul claro legível sobre escuro */
+  --brand: #7dd3fc;
+  --brand-hover: #bae6fd;
+  --brand-fg: #0f172a;
+  --brand-soft: #1b2e46;
+
+  /* Sálvia — Harmônica e legível no modo escuro (contraste >= 11:1) */
+  --sage: #6ee7b7;
+  --sage-hover: #a7f3d0;
+  --sage-fg: #0b241b;
+  --sage-soft: #132d25;
+  --sage-border: #255444;
+  --sage-text: #86efac;
+
+  /* Alerta */
+  --amber-soft: #2e2310;
+  --amber-border: #5e4418;
+  --amber-text: #fcd34d;
+  --amber-solid: #eab308;
+
+  /* Erro / Destrutivo */
+  --danger: #c82333;
+  --danger-hover: #df3b4b;
+  --danger-fg: #ffffff;
+  --danger-soft: #31171b;
+  --danger-border: #6b2931;
+  --danger-text: #fda4af;
+
+  /* Anel de foco */
+  --focus-ring: #7dd3fc;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-hover: var(--surface-hover);
+
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-soft: var(--brand-soft);
+
+  --color-sage: var(--sage);
+  --color-sage-hover: var(--sage-hover);
+  --color-sage-fg: var(--sage-fg);
+  --color-sage-soft: var(--sage-soft);
+  --color-sage-border: var(--sage-border);
+  --color-sage-text: var(--sage-text);
+
+  --color-amber-soft: var(--amber-soft);
+  --color-amber-border: var(--amber-border);
+  --color-amber-text: var(--amber-text);
+  --color-amber-solid: var(--amber-solid);
+
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-border: var(--danger-border);
+  --color-danger-text: var(--danger-text);
+
+  --color-focus-ring: var(--focus-ring);
+
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in-up 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Color scheme nativo para date inputs e scrollbars acompanharem o tema ativo */
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
