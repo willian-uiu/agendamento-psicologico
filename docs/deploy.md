@@ -9,6 +9,8 @@ Este guia descreve como publicar o **Agendamento Psicológico** em qualquer VPS 
 
 ## 1. Pré-requisitos (antes do primeiro deploy)
 
+> Para instruções passo a passo de como criar cada credencial (Google Cloud OAuth, Service Account do Calendar, Mercado Pago Orders/Webhook, SMTP e chave AES-256-GCM), consulte o [Guia Detalhado de Configuração](configuracao.md).
+
 1. **Domínios DNS:** aponte dois subdomínios para a VPS (ou para o Cloudflare Tunnel):
    - Front: `agendamento.seudominio.com.br`
    - API: `agendamento-api.seudominio.com.br`

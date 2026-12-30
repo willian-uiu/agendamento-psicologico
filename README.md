@@ -53,7 +53,7 @@ faturamento (exportação compatível com Receita Saúde) e pendências em um pa
 
 ## Auto-hospedagem vs. Hospedagem gerenciada
 
-- **Auto-hospedagem:** você pode baixar e hospedar o sistema para o seu próprio consultório seguindo o [guia de deploy em produção](docs/deploy.md), assumindo integralmente a infraestrutura, credenciais, backups, conformidade LGPD/CFP e manutenção.
+- **Auto-hospedagem:** você pode baixar e hospedar o sistema para o seu próprio consultório seguindo o [guia detalhado de configuração](docs/configuracao.md) e o [guia de deploy em produção](docs/deploy.md), assumindo integralmente a infraestrutura, credenciais, backups, conformidade LGPD/CFP e manutenção.
 - **Hospedagem gerenciada e personalização:** caso prefira não lidar com servidor, Docker, Google Cloud, Mercado Pago e personalização visual do consultório, entre em contato pelo perfil [github.com/willian-uiu](https://github.com/willian-uiu) para contratação de implantação e hospedagem gerenciada.
 
 ---
@@ -69,7 +69,9 @@ faturamento (exportação compatível com Receita Saúde) e pendências em um pa
 
 ## Configuração
 
-Nenhum segredo fica versionado no repositório. Use os arquivos de exemplo:
+> **Tutorial passo a passo completo:** consulte o **[Guia Detalhado de Configuração](docs/configuracao.md)** para instruções detalhadas de Google Cloud OAuth, Google Calendar (Service Account e compartilhamento), Mercado Pago (Pix, Cartão e Webhook), SMTP (Resend/Gmail), criptografia LGPD, primeiro acesso ao `/admin` e troubleshooting.
+
+Nenhum segredo fica versionado no repositório. Resumo dos arquivos de exemplo:
 
 | Arquivo de exemplo | Copiar para | Usado por |
 |---|---|---|
