@@ -22,6 +22,10 @@ faturamento (exportação compatível com Receita Saúde) e pendências em um pa
 |---|---|
 | ![Portal de agendamento no tema claro com calendário e horários livres](docs/screenshots/01-agendamento-claro.png) | ![Portal de agendamento no tema escuro com calendário e horários livres](docs/screenshots/02-agendamento-escuro.png) |
 
+### Checkout (Pix e Cartão de Crédito)
+
+![Tela de pagamento com QR Code Pix, Pix Copia e Cola, opção de Cartão de Crédito, cronômetro de reserva e horários selecionados](docs/screenshots/06-pagamento.png)
+
 ### Acesso, privacidade (LGPD) e e-mail transacional
 
 | Login com Google (`/entrar`) | Política de Privacidade (`/privacidade`) |
